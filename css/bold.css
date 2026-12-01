@@ -1360,8 +1360,8 @@ a.film-poster{text-decoration:none}
 .replay-back{background:none;border:1px solid var(--gold);color:var(--on-dark);padding:8px 14px;font-size:14px;cursor:pointer}
 .replay-back:hover{background:var(--gold);color:var(--ink)}
 .replay-own{color:var(--mid);font-size:14px}
-.replay-frame{flex:1;min-height:0}
-.replay-frame iframe{width:100%;height:100%;border:0;display:block;background:#05070d}
+.replay-frame{flex:1;min-height:0;background:#05070d url(../images/replay-poster.jpg?v=20261120) center/contain no-repeat}
+.replay-frame iframe{width:100%;height:100%;border:0;display:block;background:transparent}
 /* While the replay is open, the site's floating buttons step aside so they do not sit on its controls. */
 html.replay-open .ask-joe-float,html.replay-open .back-to-top{display:none!important}
 /* The film player uses the replay's top bar, so both close the same way from the same corner. */
@@ -1410,9 +1410,11 @@ button,[role="button"],.project-subnav-pill,.btn{-webkit-user-select:none;user-s
   .mobile-menu-overlay{height:100dvh;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 }
 /* Film: while it plays, only the video carries the transition name (the duplicate aborted the morph). */
-body.film-on .film-thumb{view-transition-name:none}
+/* The film and the replay grow out of whichever button was clicked; the page script names it (2026-12-01). */
+.film-thumb{view-transition-name:none}
 /* Hero photo: the slow push-in finishes in 8 seconds instead of running under the page for 28. */
 .sky img{animation:push 8s var(--ease-out) both}
 /* Ladder: the dot is placed by transform from js; the halo pulses three times, not forever. */
 .rider.home .mk.px::before{animation-iteration-count:3}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+

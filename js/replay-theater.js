@@ -11,12 +11,32 @@
     let returnTo = null;
     let pushed = false;
 
+    // The replay opens the way the hero film does: the poster grows into the full-screen
+    // player and shrinks back on close (Joe, 2026-12-01). Each element carries the
+    // transition name only while it is needed; reduced motion skips the animation.
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function morph(from, to, change, after) {
+        after = after || (() => {});
+        if (!document.startViewTransition || reduce || !from || !to) { change(); after(); return; }
+        from.style.viewTransitionName = 'replay';
+        const t = document.startViewTransition(() => {
+            from.style.viewTransitionName = '';
+            change();
+            to.style.viewTransitionName = 'replay';
+        });
+        const done = () => { to.style.viewTransitionName = ''; after(); };
+        t.finished.then(done, done);
+    }
+
     function track(name) {
         if (typeof gtag !== 'undefined') gtag('event', name, { event_category: 'Expert Team' });
     }
 
+    let isOpen = false;
     function open(e) {
         if (e) e.preventDefault();
+        if (isOpen) return;
+        isOpen = true;
         returnTo = document.activeElement;
         const frame = document.createElement('iframe');
         frame.src = 'expert-team/';
@@ -31,22 +51,33 @@
                 frame.contentWindow.focus();
             } catch (_) { /* cross-origin in some previews: the link still works */ }
         });
-        holder.replaceChildren(frame);
-        theater.classList.add('on');
-        document.documentElement.style.overflow = 'hidden';
-        document.documentElement.classList.add('replay-open');
-        back.focus();
+        const show = () => {
+            holder.replaceChildren(frame);
+            theater.classList.add('on');
+            document.documentElement.style.overflow = 'hidden';
+            document.documentElement.classList.add('replay-open');
+            back.focus();
+        };
+        // A shared #replay link opens straight in, with no tile to grow from.
+        e ? morph(opener, theater, show) : show();
         pushed = location.hash !== '#replay';
         if (pushed) history.pushState({ replay: 1 }, '', '#replay');
         track('replay_open');
     }
 
     function close(fromHistory) {
-        if (!theater.classList.contains('on')) return;
-        theater.classList.remove('on');
+        // The page changes inside the animation, a moment later, so a flag guards against
+        // the Back button and the history step both closing it.
+        if (!isOpen) return;
+        isOpen = false;
+        // The replay frame is removed first, so the poster shrinks back to its tile.
         holder.replaceChildren();
-        document.documentElement.style.overflow = '';
-        document.documentElement.classList.remove('replay-open');
+        // The page's scroll lock comes off after the animation: releasing it during the
+        // animation crashed Safari's engine in testing (2026-12-01).
+        morph(theater, opener, () => theater.classList.remove('on'), () => {
+            document.documentElement.style.overflow = '';
+            document.documentElement.classList.remove('replay-open');
+        });
         if (!fromHistory && pushed) history.back();
         else if (location.hash === '#replay') history.replaceState(null, '', location.pathname + location.search);
         pushed = false;
