@@ -392,7 +392,10 @@ function navScrollTo(target, delay) {
         // 900+px which inflates the offset and leaves the card too low in the
         // viewport on the first click after navigating to the projects section).
         let offset = navBottom;
-        if (subnav && target.classList.contains('project-card')) {
+        // Anything inside a case study (the card, or a section collapsing within it)
+        // also clears the sticky case-study tabs (Joe, 2026-11-30).
+        const inCard = !!target.closest('.project-card');
+        if (subnav && inCard) {
             const subnavStickyTop    = parseFloat(getComputedStyle(subnav).top) || 0;
             const subnavHeight       = subnav.getBoundingClientRect().height;
             const subnavStickyBottom = subnavStickyTop + subnavHeight;
@@ -404,7 +407,7 @@ function navScrollTo(target, delay) {
         // the old 8px clearance from their top edge. The ladder scene (#climb) is a
         // centered full-screen scene: it lands with its dark background flush under the
         // menu bar instead (Joe, 2026-11-19).
-        const isCard = target.classList.contains('project-card');
+        const isCard = inCard;
         const isScene = target.id === 'climb';
         const title = (isCard || isScene) ? null : target.querySelector(':scope .section-header h2');
         const anchor = title || target;
@@ -945,9 +948,8 @@ window.addEventListener('resize', () => {
         collapseBtn.addEventListener('click', () => {
             const parentDetails = container.closest('details');
             if (parentDetails) {
+                // The toggle handler below scrolls the closed section back under the menu bar.
                 parentDetails.removeAttribute('open');
-                // Scroll the summary into view so user can see the closed state
-                parentDetails.scrollIntoView({ behavior: scrollMode(), block: 'nearest' });
             }
         });
 
@@ -963,7 +965,10 @@ document.querySelectorAll('details.principle-details').forEach(details => {
             // Long cards (projects): scroll to the details element itself so user keeps their place
             const principleCard = details.closest('.principle-card');
             const target = principleCard || details;
-            target.scrollIntoView({ behavior: scrollMode(), block: 'start' });
+            // scrollIntoView ignored the menu bar and left the section hidden under it
+            // (Joe, 2026-11-30). Only scroll back if the section's top has gone above the bars.
+            const nav = document.getElementById('mainNav');
+            if (target.getBoundingClientRect().top < (nav ? nav.getBoundingClientRect().bottom : 0) + 60) navScrollTo(target);
         }
     });
 });
@@ -1087,7 +1092,7 @@ document.querySelectorAll('details.principle-details').forEach(details => {
             toggle.setAttribute('aria-expanded', String(open));
             if (!open) {
                 // Keep the reader anchored on the card they just closed
-                card.scrollIntoView({ behavior: scrollMode(), block: 'start' });
+                navScrollTo(card);
             }
         });
 
