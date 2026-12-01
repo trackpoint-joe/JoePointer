@@ -1382,7 +1382,8 @@ button,[role="button"],.project-subnav-pill,.btn{-webkit-user-select:none;user-s
 .btn,.play,.film-poster,.ask-joe-float,.project-subnav-pill,.replay-back,.back-to-top,.principle-details>summary{transition:transform 160ms var(--ease-out),background-color 200ms var(--ease-out),color 200ms var(--ease-out),border-color 200ms var(--ease-out),box-shadow 200ms var(--ease-out)}
 .btn.solid:hover,.close-sec .btn-accent:hover{background:var(--gold-light);border-color:var(--gold-light)}
 .btn.ghost:hover,.close-sec .btn-secondary:hover{background:rgba(201,169,97,.16)}
-.btn:active,.play:active,.film-poster:active,.ask-joe-float:active,.project-subnav-pill:active,.replay-back:active,.back-to-top:active,.principle-details>summary:active{transform:scale(.97)}
+.btn:active,.play:active,.film-poster:active,.ask-joe-float:active,.project-subnav-pill:active,.replay-back:active,.back-to-top:active{transform:scale(.97)}
+/* Full-width section rows do not shrink on press: the + sits at the row edge, and the shrink pulled the row out from under the pointer, so the click was lost (Joe, 2026-11-30). */
 /* Touch screens have no hover: a tapped item must not stay lit, lifted or indented. */
 @media (hover:none){
   .nav .quick-links a:hover{background:transparent;color:var(--on-dark);padding-left:var(--space-lg)}
