@@ -971,7 +971,7 @@ body.reviewing .rv-toggle .sw::after{transform:translateX(12px);background:var(-
 .close-sec .ctas{justify-content:center}
 
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-property:opacity,color,background-color,border-color!important;transition-duration:150ms!important}
   .rest{opacity:1!important;transform:none!important}.rest::after{opacity:1!important;transform:translate(-50%,-50%)!important}
   .climb{height:auto}.stick{position:static;height:auto;padding-top:80px;padding-bottom:80px}
   .stage{position:static;opacity:1;transform:none;margin-bottom:40px}.judge{opacity:1}
@@ -1368,3 +1368,50 @@ html.replay-open .ask-joe-float,html.replay-open .back-to-top{display:none!impor
 #theater .replay-bar{position:absolute;top:0;left:0;right:0}
 #theater{padding-top:76px}
 html:has(#theater.on) .ask-joe-float,html:has(#theater.on) .back-to-top{display:none!important}
+
+/* ===== Design and motion review, 2026-11-30 (David and Alex; Joe: "Musts and shoulds") ===== */
+:root{--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-in-out:cubic-bezier(0.77,0,0.175,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1)}
+/* Selected text and scrollbars in the site's own colours, not the browser's blue. */
+::selection{background:var(--gold);color:var(--ink)}
+html{scrollbar-color:#8a7a52 #0d1124}
+/* Phones: no grey tap flash, no double-tap delay, no text selection on long-press of a control. */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,summary,[role="button"]{touch-action:manipulation}
+button,[role="button"],.project-subnav-pill,.btn{-webkit-user-select:none;user-select:none}
+/* Every button answers the pointer: a fill on hover, a small press on tap or click. */
+.btn,.play,.film-poster,.ask-joe-float,.project-subnav-pill,.replay-back,.back-to-top,.principle-details>summary{transition:transform 160ms var(--ease-out),background-color 200ms var(--ease-out),color 200ms var(--ease-out),border-color 200ms var(--ease-out),box-shadow 200ms var(--ease-out)}
+.btn.solid:hover,.close-sec .btn-accent:hover{background:var(--gold-light);border-color:var(--gold-light)}
+.btn.ghost:hover,.close-sec .btn-secondary:hover{background:rgba(201,169,97,.16)}
+.btn:active,.play:active,.film-poster:active,.ask-joe-float:active,.project-subnav-pill:active,.replay-back:active,.back-to-top:active,.principle-details>summary:active{transform:scale(.97)}
+/* Touch screens have no hover: a tapped item must not stay lit, lifted or indented. */
+@media (hover:none){
+  .nav .quick-links a:hover{background:transparent;color:var(--on-dark);padding-left:var(--space-lg)}
+  .nav .quick-links a.active:hover{background:rgba(201,169,97,.2);color:var(--accent,var(--gold));padding-left:calc(var(--space-lg) + 5px)}
+  .principle-card:hover{transform:none;box-shadow:none}
+  .ask-joe-float:hover{transform:none;box-shadow:0 4px 20px rgba(0,0,0,.22)}
+  .back-to-top:hover{background:var(--primary,var(--midnight));color:#fff}
+  .contact-item:hover{background:transparent}
+  .project-subnav-pill:hover{border-color:var(--rule)}
+  .btn.solid:hover,.close-sec .btn-accent:hover{background:var(--gold);border-color:var(--gold)}
+  .btn.ghost:hover,.close-sec .btn-secondary:hover{background:transparent}
+}
+/* Name what each transition animates, instead of "all". */
+.nav .quick-links a{transition:color 150ms var(--ease-out),background-color 150ms var(--ease-out)}
+.mobile-menu-toggle{transition:background-color 200ms var(--ease-out)}
+.hamburger-line{transition:transform 200ms var(--ease-out),opacity 200ms var(--ease-out)}
+.voice{transition:opacity 500ms var(--ease-out),transform 500ms var(--ease-out)}
+.company-banner{transition:top 300ms var(--ease-out)}
+/* Phone menu: slides exactly its own width, on the GPU, with a drawer curve, and fills the real screen height. */
+@media (max-width:768px){
+  .nav .quick-links{right:0;transform:translateX(100%);height:100dvh;transition:transform 300ms var(--ease-drawer)}
+  .nav .quick-links.mobile-menu-open{transform:translateX(0)}
+  .nav .quick-links a{transition:color 150ms var(--ease-out),background-color 150ms var(--ease-out)}
+  .mobile-menu-overlay{height:100dvh;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+}
+/* Film: while it plays, only the video carries the transition name (the duplicate aborted the morph). */
+body.film-on .film-thumb{view-transition-name:none}
+/* Hero photo: the slow push-in finishes in 8 seconds instead of running under the page for 28. */
+.sky img{animation:push 8s var(--ease-out) both}
+/* Ladder: the dot is placed by transform from js; the halo pulses three times, not forever. */
+.rider.home .mk.px::before{animation-iteration-count:3}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

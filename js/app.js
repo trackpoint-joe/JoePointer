@@ -376,6 +376,9 @@ applyIndustryTemplate();
 // Measures nav.getBoundingClientRect().bottom at call time so it works correctly
 // regardless of nav height, scroll state (compact vs full), or breakpoint.
 const TITLE_GAP = 8;
+// Visitors who ask their device for less motion get instant jumps, not long smooth scrolls
+// (motion review, 2026-11-30).
+function scrollMode() { return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
 function navScrollTo(target, delay) {
     function doScroll() {
         const nav = document.getElementById('mainNav');
@@ -407,7 +410,7 @@ function navScrollTo(target, delay) {
         const anchor = title || target;
         const gap = title ? TITLE_GAP : (isScene ? 0 : 8);
         const want = (off) => Math.max(0, anchor.getBoundingClientRect().top + window.pageYOffset - off - gap);
-        window.scrollTo({ top: want(offset), behavior: 'smooth' });
+        window.scrollTo({ top: want(offset), behavior: scrollMode() });
 
         // The menu bar shrinks once the page scrolls, and images can move the page
         // mid-scroll. Once it settles, re-measure the bar and nudge the title onto the line.
@@ -418,7 +421,9 @@ function navScrollTo(target, delay) {
             setTimeout(() => {
                 const live = nav ? nav.getBoundingClientRect().bottom : 0;
                 const off = anchor.getBoundingClientRect().top - (live + gap);
-                if (Math.abs(off) > 2) window.scrollTo({ top: want(live), behavior: 'smooth' });
+                // A small correction is made instantly: a second animated scroll after the
+                // first has stopped reads as a glitch (motion review, 2026-11-30).
+                if (Math.abs(off) > 2) window.scrollTo({ top: want(live), behavior: Math.abs(off) > 120 ? scrollMode() : 'instant' });
             }, 350);
         };
         window.addEventListener('scrollend', settle, { once: true });
@@ -914,7 +919,7 @@ window.addEventListener('resize', () => {
     }, { passive: true });
 
     btn.addEventListener('click', () => {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: scrollMode() });
     });
 })();
 
@@ -942,7 +947,7 @@ window.addEventListener('resize', () => {
             if (parentDetails) {
                 parentDetails.removeAttribute('open');
                 // Scroll the summary into view so user can see the closed state
-                parentDetails.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                parentDetails.scrollIntoView({ behavior: scrollMode(), block: 'nearest' });
             }
         });
 
@@ -958,7 +963,7 @@ document.querySelectorAll('details.principle-details').forEach(details => {
             // Long cards (projects): scroll to the details element itself so user keeps their place
             const principleCard = details.closest('.principle-card');
             const target = principleCard || details;
-            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            target.scrollIntoView({ behavior: scrollMode(), block: 'start' });
         }
     });
 });
@@ -981,6 +986,9 @@ document.querySelectorAll('details.principle-details').forEach(details => {
     const projectCards = Array.from(document.querySelectorAll('.project-card'))
         .filter(card => card.id && pillTargets.has('#' + card.id));
 
+    // The strip is re-centred only when the active case study changes, so a visitor can
+    // swipe the tabs by hand while the page scrolls (motion review, 2026-11-30).
+    let lastPillId = null, pillFrame = 0;
     function updateActivePill() {
         // Use getBoundingClientRect() for viewport-relative coords.
         // card.offsetTop is relative to the offset parent (the section),
@@ -1012,18 +1020,19 @@ document.querySelectorAll('details.principle-details').forEach(details => {
                 activePill.classList.add('active');
                 // Auto-scroll the subnav container so the active pill is visible
                 const scrollContainer = activePill.closest('.project-subnav');
-                if (scrollContainer && scrollContainer.scrollWidth > scrollContainer.clientWidth) {
+                if (activeCard.id !== lastPillId && scrollContainer && scrollContainer.scrollWidth > scrollContainer.clientWidth) {
                     const pillLeft = activePill.offsetLeft;
                     const pillWidth = activePill.offsetWidth;
                     const containerWidth = scrollContainer.clientWidth;
                     const targetScroll = pillLeft - (containerWidth / 2) + (pillWidth / 2);
-                    scrollContainer.scrollTo({ left: targetScroll, behavior: 'smooth' });
+                    scrollContainer.scrollTo({ left: targetScroll, behavior: scrollMode() });
                 }
             }
         }
+        lastPillId = activeCard ? activeCard.id : null;
     }
 
-    window.addEventListener('scroll', updateActivePill, { passive: true });
+    window.addEventListener('scroll', () => { if (!pillFrame) pillFrame = requestAnimationFrame(() => { pillFrame = 0; updateActivePill(); }); }, { passive: true });
     window.addEventListener('load', updateActivePill);
 })();
 
@@ -1078,7 +1087,7 @@ document.querySelectorAll('details.principle-details').forEach(details => {
             toggle.setAttribute('aria-expanded', String(open));
             if (!open) {
                 // Keep the reader anchored on the card they just closed
-                card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                card.scrollIntoView({ behavior: scrollMode(), block: 'start' });
             }
         });
 
