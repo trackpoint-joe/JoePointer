@@ -1772,7 +1772,10 @@ const cbar=$('companyBanner');function cbOffset(){const on=cbar&&cbar.classList.
                     <span class="chat-subtitle">Powered by Claude AI</span>
                 </div>
             </div>
-            <button id="chatClose" class="chat-close" aria-label="Close chat">✕</button>
+            <div class="chat-header-actions">
+                <button id="chatVoice" class="chat-voice" type="button" aria-pressed="false" title="Hear each answer in an AI copy of my voice"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg><span class="chat-voice-label">Voice off</span></button>
+                <button id="chatClose" class="chat-close" aria-label="Close chat">✕</button>
+            </div>
         </div>
         <div class="chat-messages" id="chatMessages">
             <div class="chat-message chat-message--ai">
@@ -1799,7 +1802,7 @@ const cbar=$('companyBanner');function cbOffset(){const on=cbar&&cbar.classList.
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
             </button>
         </div>
-        <div class="chat-footer">Powered by Claude AI · Responses may not reflect all details · <a href="mailto:joe@joepointer.com" style="color:inherit">Contact Joe&nbsp;directly</a></div>
+        <div class="chat-footer">Answers by Claude AI. Voice is an AI copy of Joe's, made with ElevenLabs. Responses may not reflect all details · <a href="mailto:joe@joepointer.com" style="color:inherit">Contact Joe&nbsp;directly</a></div>
     </div>
     <div id="chatOverlay" class="chat-overlay"></div>
 
@@ -2133,6 +2136,18 @@ const cbar=$('companyBanner');function cbOffset(){const on=cbar&&cbar.classList.
         .chat-close:hover {
             background: rgba(255,255,255,0.12);
         }
+
+        /* Ask Joe voice (2026-12-03) */
+        .chat-header-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+        .chat-voice { display: flex; align-items: center; gap: 6px; background: none; border: 1px solid rgba(255,255,255,0.4); color: #fff; border-radius: 999px; padding: 4px 11px; font-size: 0.75rem; cursor: pointer; transition: background-color 150ms, color 150ms, border-color 150ms; }
+        .chat-voice:hover { background: rgba(255,255,255,0.12); }
+        .chat-voice[aria-pressed="true"] { background: var(--gold, #c9a961); border-color: var(--gold, #c9a961); color: var(--ink, #070a18); }
+        .chat-voice.is-playing svg path:not(:first-child) { animation: voice-pulse 1s ease-in-out infinite alternate; }
+        @keyframes voice-pulse { from { opacity: .35; } to { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .chat-voice.is-playing svg path { animation: none; } }
+        .chat-replay { display: inline-block; margin-top: 0.5rem; background: none; border: 1px solid #cbd5e1; color: #475569; border-radius: 999px; padding: 3px 11px; font-size: 0.75rem; cursor: pointer; }
+        .chat-replay:hover { border-color: currentColor; color: #0a0e27; }
+        .chat-voice-note { display: block; margin-top: 0.4rem; font-size: 0.72rem; color: #94a3b8; }
 
         /* Message area */
         .chat-messages {
@@ -2568,7 +2583,43 @@ const cbar=$('companyBanner');function cbOffset(){const on=cbar&&cbar.classList.
         }, 350);
     }
 
+    // ---------- Ask Joe voice ----------
+    let voiceOn = false;
+    const voiceAudio = new Audio();
+    // Phones only play sound after a tap. The answer arrives seconds after the tap,
+    // so the toggle tap plays a silent clip to unlock this same player first.
+    const QUIET = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+    const voiceBtn = () => document.getElementById('chatVoice');
+    voiceAudio.addEventListener('playing', () => { if (voiceAudio.src !== QUIET) voiceBtn()?.classList.add('is-playing'); });
+    ['pause', 'ended', 'error'].forEach(ev => voiceAudio.addEventListener(ev, () => voiceBtn()?.classList.remove('is-playing')));
+    function playClip(src) { voiceAudio.src = src; const p = voiceAudio.play(); if (p && p.catch) p.catch(() => {}); }
+    function stopVoice() { voiceAudio.pause(); }
+    window.askJoeStopVoice = stopVoice;
+    function setVoice(on) {
+        voiceOn = on;
+        const b = voiceBtn();
+        if (b) { b.setAttribute('aria-pressed', String(on)); b.querySelector('.chat-voice-label').textContent = on ? 'Voice on' : 'Voice off'; }
+        if (on) playClip(QUIET); else stopVoice();
+        try { if (typeof gtag === 'function') gtag('event', 'ask_joe_voice', { event_category: 'chatbot', voice_state: on ? 'on' : 'off' }); } catch (e) {}
+    }
+    // Plays the spoken answer under its text, or shows the Worker's note on why there is none.
+    function addVoice(aiWrap, data) {
+        const bubble = aiWrap.querySelector('.chat-bubble') || aiWrap;
+        if (typeof data.audio === 'string' && data.audio.startsWith('data:audio/')) {
+            playClip(data.audio);
+            const again = document.createElement('button');
+            again.type = 'button'; again.className = 'chat-replay'; again.textContent = 'Play again';
+            again.addEventListener('click', () => playClip(data.audio));
+            bubble.appendChild(again);
+        } else if (typeof data.voiceNote === 'string') {
+            const note = document.createElement('small');
+            note.className = 'chat-voice-note'; note.textContent = data.voiceNote;
+            bubble.appendChild(note);
+        }
+    }
+
     function closeChat() {
+        stopVoice();
         document.getElementById('chatInput')?.blur();
         document.getElementById('chatClose')?.blur();
         document.getElementById('chatPanel').classList.remove('chat-panel--open');
@@ -2696,6 +2747,7 @@ const cbar=$('companyBanner');function cbOffset(){const on=cbar&&cbar.classList.
         input.value = '';
         input.style.height = 'auto';
         document.getElementById('chatSend').disabled = true;
+        stopVoice(); // a new question cuts off the last spoken answer
 
         const userMsg = appendMessage('user', text);
         chatHistory.push({ role: 'user', content: text });
@@ -2733,10 +2785,8 @@ const cbar=$('companyBanner');function cbOffset(){const on=cbar&&cbar.classList.
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({
-                    messages: chatHistory,
-                    company: companySlug
-                })
+                // voice is sent only when the visitor turned it on
+                body: JSON.stringify(Object.assign({ messages: chatHistory, company: companySlug }, voiceOn ? { voice: true } : {}))
             });
 
             loadingEl.remove();
@@ -2749,6 +2799,7 @@ const cbar=$('companyBanner');function cbOffset(){const on=cbar&&cbar.classList.
             const data = await res.json();
             const reply = data.content?.[0]?.text || 'Sorry, I had trouble with that. Email me directly at joe@joepointer.com.';
             const aiWrap = appendMessage('ai', reply);
+            if (voiceOn && data.content?.[0]?.text) addVoice(aiWrap, data);
             if (window.askJoeEvidence) window.askJoeEvidence(aiWrap, reply);
             chatHistory.push({ role: 'assistant', content: reply });
             // Scroll so the user's question is at the top with the answer below
@@ -2767,6 +2818,7 @@ const cbar=$('companyBanner');function cbOffset(){const on=cbar&&cbar.classList.
     }
 
     // Event listeners
+    document.getElementById('chatVoice')?.addEventListener('click', () => setVoice(!voiceOn));
     document.getElementById('chatClose')?.addEventListener('click', closeChat);
     document.getElementById('chatOverlay')?.addEventListener('click', closeChat);
     document.getElementById('chatSend')?.addEventListener('click', sendMessage);
@@ -2909,6 +2961,8 @@ const cbar=$('companyBanner');function cbOffset(){const on=cbar&&cbar.classList.
         }
 
         function startListening() {
+            // Otherwise the microphone hears the spoken answer.
+            if (window.askJoeStopVoice) window.askJoeStopVoice();
             committed = input.value.trim();
             sessionFinal = '';
             silentRestarts = 0;
